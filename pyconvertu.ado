@@ -1,4 +1,4 @@
-*! version 1.3.2  20nov2025  I I Bolotov
+*! version 1.4.2  04dec2026  I I Bolotov
 program def pyconvertu
 	version 16.0
 	/*
@@ -30,7 +30,6 @@ program def pyconvertu
 	syntax 																	///
 	name(name=name) [, to(string) Generate(string) replace print]			///
 	[from(string) *]
-	tempname json sections_n vars
 	tempvar converted
 	// import classification                                                    
 	if trim(`"`from'"') == "" {
@@ -121,54 +120,13 @@ program def pyconvertu
 	}
 	// dump classification from data to a json file                             
 	if trim(`"`name'"') == "__dump" {
-		qui ds
-		local `vars' = r(varlist)
-		/* find _n of the json sections                                       */
-		forvalues n = 1/`=_N' {
-			if regexm(`=word("``vars''", 1)'[`n'], "^\s*(Data|Meta|Sources)") {
-				local `sections_n' "``sections_n'' `n'"
-			}
-		}
-		/* ado + python                                                       */
-		scalar `json' = ""
 		cap preserve
-		forvalues i = 1/`=wordcount("``sections_n''")' {
-			local n = word("``sections_n''", `i')
-			restore, preserve
-			qui {
-				drop if _n < `n'			// isolate each json section
-				cap drop if _n > `=real(word("``sections_n''", `i' + 1)) - `n''
-				drop if mi(`=word("``vars''", 1)')
-				if regexm(`=word("``vars''", 1)'[1], "^\s*Data") {
-					foreach var in ``vars'' {
-						tostring `var', replace force
-						replace `var' = `""`=`var'[2]'": ""' + `var' + `"""'
-					}
-					drop if _n <= 2			// Data (the classification)
-					egen `converted' = concat(``vars''), punct(", ")
-					replace `converted' = "{" + `converted' + "}"
-					levelsof `converted', clean s(", ")
-					scalar `json' = `json' + r(levels) + ", "
-				}
-				if regexm(`=word("``vars''", 1)'[1], "^\s*Meta") {
-					drop if _n == 1			// Metadata
-					g `converted' = `"""' + `=word("``vars''", 1)' + 		///
-					`"": ""' + `=word("``vars''", 2)' + `"""'
-					levelsof `converted', clean s(", ")
-					scalar `json' = `json' + `"{"metadata": {"' + 			///
-					r(levels) + "}}, "
-				}
-				if regexm(`=word("``vars''", 1)'[1], "^\s*Sources") {
-					drop if _n == 1			// Sources
-					g `converted' = `""["' + `=word("``vars''", 2)' + 		///
-					"](" + `=word("``vars''", 1)' + `")""'
-					levelsof `converted', clean s(", ")
-					scalar `json' = `json' + `"{"sources": ["' + 			///
-					r(levels) + "]}, "
-				}
-			}
+		qui ds, has(type numeric)
+		if trim("`r(varlist)'") != "" {		// numbers to text
+			qui tostring `r(varlist)', replace force
 		}
-		python: _cconv(data=Scalar.getString('`json''), json_file=r'`from'')
+		/* ado + python: sections are read, escaped and saved in Python       */
+		python: _cconv_dump(json_file=r'`from'')
 		exit 0
 	}
 	// or display error                                                         
@@ -181,12 +139,13 @@ end
 version 16.0
 python:
 # Stata Function Interface
-from sfi import Data, Scalar
+from sfi import Data
 # Python Modules
 from   os        import path
-from   re        import sub, compile, Pattern, I, M, error as RegexError
+from   re        import compile, match, Pattern, I, error as RegexError
 from   typing    import Any
-from   json      import loads, load, dump as save, JSONDecodeError
+from   json      import load, dump as save, JSONDecodeError
+from   unicodedata import normalize
 
 class ConvertuError(Exception):
     """
@@ -202,34 +161,25 @@ class ConvertuError(Exception):
         Exception.__init__(self, full_message)
 
 def _cconv(
-    data=None, json_file=None, info=False, dump=False, to='', text=None,
+    json_file=None, info=False, dump=False, to='', text=None,
     *args, **kwargs
 ):
     """
     Convert text into a target classification using a JSON mapping, or
-    return mapping/metadata (info/dump modes).
+    return mapping/metadata (info/dump modes). Text is matched as NFC
+    without outer whitespace; text that matches nothing is returned as is.
     """
     # retrieve the metadata/sources and classification
     json_file = path.expanduser(json_file)
-    if data is not None:                               # read from the argument
-        try:
-            with open(json_file, "w", encoding="utf-8") as f:
-                save(loads(sub(r'\\(?!["\\/bfnrtu])', r'\\\\',
-                         '[' + data.rstrip(', ') + ']')),  f,
-                     ensure_ascii=False, indent=2)
-        except OSError as e:
-            raise ConvertuError(f"Unable to write to {json_file}: {e}")
-        return json_file
-    else:                                              # read from the file
-        try:
-            with open(json_file, encoding="utf-8") as f:
-                data = load(f)
-        except JSONDecodeError as e:
-            raise ConvertuError(f"Invalid JSON in {json_file}: {e}")
-        except OSError as e:
-            raise ConvertuError(f"Unable to read {json_file}: {e}")
-        if  not isinstance(data, list):
-            raise ConvertuError("Mapping JSON must be a list of objects")
+    try:                                               # read from the file
+        with open(json_file, encoding="utf-8") as f:
+            data = load(f)
+    except JSONDecodeError as e:
+        raise ConvertuError(f"Invalid JSON in {json_file}: {e}")
+    except OSError as e:
+        raise ConvertuError(f"Unable to read {json_file}: {e}")
+    if  not isinstance(data, list):
+        raise ConvertuError("Mapping JSON must be a list of objects")
     metadata                             = [
         d for d in data
         if isinstance(d, dict) and ('metadata'     in d or
@@ -266,21 +216,69 @@ def _cconv(
         p = r.get('regex')
         if  to in r and isinstance(p, str) and p:
             try:
-                compiled.append((compile(p, I | M), r))
+                compiled.append((compile(p, I), r))
             except RegexError:
                 continue
     if  items and not compiled:
         return text if single_input else items
 
-    # convert compiled
+    # convert compiled: match Unicode NFC (e + U+0301 as U+00E9) without
+    # outer whitespace, as cconv does, and keep s for the unmatched case
     def convert_one(s: str) -> str:
         s = str(s)
+        t = normalize('NFC', s).strip()                # NFC, trimmed
         for p, r in compiled:
-            if  p.search(s):
+            if  p.search(t):
                 val = r.get(to)
                 return s if val is None else val       # return converted text
         return s                                       # return original  text
 
     result = [convert_one(s) for s in items]
     return result[0] if single_input else result
+
+def _cconv_dump(json_file=None, *args, **kwargs):
+    """
+    Dump a classification from data in memory to a JSON file. The sections
+    "Data", "Metadata" and "Sources" start where the first variable begins
+    with their heading, rows with an empty first variable are skipped, and
+    entries are sorted and unique, as levelsof would make them. The objects
+    are built in Python and saved with json.dump(), which escapes quotes and
+    backslashes and has no macro length limit, c(macrolen).
+    """
+    names = [Data.getVarName(i) for i in range(Data.getVarCount())]
+    rows  = list(zip(*[['' if v is None else str(v)
+                        for v in Data.get(var=name)] for name in names]))
+    start = [i for i, r in enumerate(rows)
+             if match(r'\s*(Data|Meta|Sources)', r[0])]
+    data  = []
+    for i, j in zip(start, start[1:] + [len(rows)]):
+        sec = [r for r in rows[i:j] if r[0] != '']     # skip empty rows
+        if   match(r'\s*Data',    sec[0][0]):          # Data (classification)
+            keys = sec[1] if len(sec) > 1 else ()
+            recs = {'{' + ', '.join('"' + k + '": "' + v + '"'
+                                    for k, v in zip(keys, r)) + '}': r
+                    for r in sec[2:]}
+            for s in sorted(recs):
+                d = {}
+                for k, v in zip(keys, recs[s]):
+                    d[k] = v                           # last duplicate wins
+                data.append(d)
+        elif match(r'\s*Meta',    sec[0][0]):          # Metadata
+            meta = {'"' + r[0] + '": "' + (r[1:2] or ('',))[0] + '"':
+                    (r[0], (r[1:2] or ('',))[0]) for r in sec[1:]}
+            d = {}
+            for s in sorted(meta):
+                d[meta[s][0]] = meta[s][1]             # last duplicate wins
+            data.append({'metadata': d})
+        elif match(r'\s*Sources', sec[0][0]):          # Sources
+            data.append({'sources': sorted({
+                '[' + (r[1:2] or ('',))[0] + '](' + r[0] + ')'
+                for r in sec[1:]})})
+    json_file = path.expanduser(json_file)
+    try:
+        with open(json_file, "w", encoding="utf-8") as f:
+            save(data, f, ensure_ascii=False, indent=2)
+    except OSError as e:
+        raise ConvertuError(f"Unable to write to {json_file}: {e}")
+    return json_file
 end

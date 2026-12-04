@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.3.2  20nov2025}{...}
+{* *! version 1.4.2  04dec2026}{...}
 {viewerjumpto "Syntax" "pyconvertu##syntax"}{...}
 {viewerjumpto "Description" "pyconvertu##description"}{...}
 {viewerjumpto "Options" "pyconvertu##options"}{...}
@@ -28,7 +28,8 @@ Unicode support), the default being ISO 3166-1 (country codes and names)
         to the JSON file (omittable){p_end}
 {synopt :{opth to:(strings:string)}}is a classification from the JSON file,
         by default, {bf:"iso3"}, {bf:"iso2"}, {bf:"isoN"}, {bf:"name_en"},
-        or {bf:"name_fr"}, or a filepath (see the usage of argument
+        {bf:"name_fr"}, {bf:"name_cs"}, {bf:"name_ru"}, or {bf:"name_zh"},
+        or a filepath (see the usage of argument
         {bf:__dump}) {p_end}
 
 {syntab:Write to data}
@@ -52,9 +53,10 @@ is required if {help varname:{it:varname}} or "__classification" are specified.
 {bf:pyconvertu} converts a string variable to a classification from a built-in
 or user-defined JSON file using Python 3 (regular expressions with Unicode
 support).
-{break}By default, country names (in English) or codes are converted to
-ISO 3166-1 codes (alpha-2, alpha-3, and numeric) and to full names (in English
-and in French).
+{break}By default, country names (in English or French) or codes are converted
+to ISO 3166-1 codes (alpha-2, alpha-3, and numeric) and to full names in
+English, French, Czech, Russian and Chinese (the regular expressions recognize
+the English and French names and the codes).
 
 {pstd}
 {cmd:. pyconvertu {help varname:{it:varname}}, to({help strings:{it:string}})}
@@ -63,6 +65,12 @@ classification and is followed by
 {help pyconvertu##options:{it:generate(string)}},
 {help pyconvertu##options:{it:replace}} or
 {help pyconvertu##options:{it:print}}.
+
+{pstd}
+Each value is matched in Unicode normalization form C (NFC) and without
+leading or trailing whitespace, so decomposed accents (e.g. {bf:e} followed
+by a combining acute accent) and padding give the same result as the
+composed, trimmed text. A value that matches nothing is returned unchanged.
 
 {pstd}
 {cmd:. pyconvertu __classification, to({help strings:{it:string}})}
@@ -77,7 +85,9 @@ classification and is followed by
 {pstd}
 {cmd:. pyconvertu __dump, to({help strings:{it:string}})}
 {break}creates a JSON file at filepath provided in
-{help pyconvertu##options:{it:to}} from data in memory.
+{help pyconvertu##options:{it:to}} from data in memory. Cells are written
+as text exactly as they are: quotes and backslashes are escaped, so regular
+expressions such as {bf:\b} need no extra escaping.
 
 {marker options}{...}
 {title:Options}
@@ -132,7 +142,8 @@ the user can recur to Python's built-in {bf:json} package:
 {opth to:(strings:string)} is a key from the JSON file which corresponds to
 one of the classifications, by default, {bf:"iso3"} is ISO 3166-1 alpha-3, 
 {bf:"iso2"} is ISO 3166-1 alpha-2, {bf:"isoN"} is ISO 3166-1 numeric,
-{bf:"name_en"} are names in English, and {bf:"name_fr"} are names in French.
+{bf:"name_en"}, {bf:"name_fr"}, {bf:"name_cs"}, {bf:"name_ru"} and
+{bf:"name_zh"} are names in English, French, Czech, Russian and Chinese.
 {break}In {cmd:. pyconvertu __dump, to({help strings:{it:string}})} it is
 a relative or absolute path to the JSON file being created.
 
@@ -177,7 +188,8 @@ For detailed information on {cmd:python set exec}, consult {helpb python}.
         * to data
         {cmd:. clear}
         {cmd:. pyconvertu __classification, to(iso3) gen(iso3)}
-        {cmd:. foreach s in "iso2" "isoN" "name_en" "name_fr" {c -(}}
+        {cmd:. local names name_en name_fr name_cs name_ru name_zh}
+        {cmd:. foreach s in iso2 isoN `names' {c -(}}
         {cmd:.     pyconvertu iso3, to(`s') gen(`s')}
         {cmd:. {c )-}}
 
