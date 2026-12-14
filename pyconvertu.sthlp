@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.4.2  04dec2026}{...}
+{* *! version 1.4.4  14dec2026}{...}
 {viewerjumpto "Syntax" "pyconvertu##syntax"}{...}
 {viewerjumpto "Description" "pyconvertu##description"}{...}
 {viewerjumpto "Classification" "pyconvertu##classification"}{...}
@@ -36,10 +36,23 @@ The command itself is installed from SSC (into the PLUS folder; see
 {cmd:. ssc install pyconvertu, replace}{p_end}
 
 {phang}
-The development version, with the certification file and the currency and
+The GitHub release, with the certification file and the currency and
 language classifications, is on
 {browse "https://github.com/econcz/stata-pyconvertu":GitHub}; copy its files
 into a folder on the {helpb adopath}, e.g., the PERSONAL folder.{p_end}
+
+{pstd}
+For version 1.4.4 from conda, run
+{cmd:conda install -c ilyabolotov stata-pyconvertu}
+in a terminal. Add the package directory to Stata's search path for
+the current session (replace {it:prefix} with the environment path):
+{p_end}
+
+{phang}
+{cmd:. adopath ++ "prefix/share/stata/ado"}{p_end}
+
+{phang}
+{cmd:. which pyconvertu}{p_end}
 
 {marker syntax}{...}
 {title:Syntax}
@@ -435,20 +448,19 @@ long line, e.g., that of {cmd:__info}, is split there; the variable of
 
 {pstd}
 The same converter is available in Python
-({browse "https://pypi.org/project/pyconvertu/":pyconvertu} 1.2.0), R
-({browse "https://cran.r-project.org/package=rconvertu":rconvertu} 1.2.0),
-Julia ({browse "https://github.com/econcz/ConvertU.jl":ConvertU.jl} 1.0.0,
+({browse "https://github.com/econcz/pyconvertu":pyconvertu} 1.2.2), R
+({browse "https://github.com/econcz/rconvertu":rconvertu} 1.2.2),
+Julia ({browse "https://github.com/econcz/ConvertU.jl":ConvertU.jl} 1.0.2,
 a port of rconvertu), and MATLAB
-({browse "https://github.com/econcz/mconvertu":mconvertu} 1.1.0, which
+({browse "https://github.com/econcz/mconvertu":mconvertu} 1.1.2, which
 needs base MATLAB only and also runs in GNU Octave). The MATLAB package is
-also on
-{browse "https://www.mathworks.com/matlabcentral/fileexchange/185412-mconvertu":MATLAB Central File Exchange}
+also available through MATLAB Central File Exchange (entry 185412)
 and, as {cmd:matlab-mconvertu}, in the conda channel {cmd:ilyabolotov}, as
 are the Python, R, and Julia versions ({cmd:pyconvertu},
 {cmd:r-rconvertu}, and {cmd:julia-convertu}) and this command
 ({cmd:stata-pyconvertu}). Their READMEs contain the same examples with their
 output. In Stata, {helpb cconv}
-1.1.2 converts with Mata and {bf:libjson} instead of Python. All six share
+1.1.4 converts with Mata and {bf:libjson} instead of Python. All six share
 the bundled classification and give the same results on its codes and
 English and French names.
 
@@ -521,7 +533,7 @@ arm64).{p_end}
 {title:Examples}
 
 {pstd}
-Each example below is self-contained and was run with {cmd:pyconvertu} 1.4.2
+Each example below is self-contained and was run with {cmd:pyconvertu} 1.4.4
 (Stata 19, Python 3.12, macOS arm64); the results equal those in the READMEs
 of the other versions. The certification file
 {bf:pyconvertu_certification.do} asserts them.
@@ -681,6 +693,28 @@ of the other versions. The certification file
         {cmd:. sysuse world-d, clear}
         {cmd:. pyconvertu countrycode, to(isoN) print}
 
+        * 8. Dotted and dotless i. An earlier, more specific country
+        * pattern must win over the later pattern for Guinea
+        {cmd:. clear}
+        {cmd:. input strL text}
+        {cmd:  "Guinea-Bİssau"}
+        {cmd:  "Guinea-Bıssau"}
+        {cmd:  "Guinea"}
+        {cmd:  "İstanbul"}
+        {cmd:  "Istanbul"}
+        {cmd:  end}
+        {cmd:. pyconvertu text, to(iso3) generate(code)}
+        {cmd:. assert code == "GNB" in 1/2}
+        {cmd:. assert code == "GIN" in 3}
+        {cmd:. assert code == text in 4/5}
+
+{pstd}
+The country file has no rule for the city. In a file of your own, the
+pattern {bf:^istanbul$} matches all four initials. To distinguish
+{it:İstanbul} from {it:Istanbul}, put {bf:^(?-i:İ)stanbul$} first, with a
+different result. NFC turns {bf:I} followed by U+0307 into {bf:İ}, but
+{bf:i} followed by U+0307 remains two characters.
+
 {marker results}{...}
 {title:Stored results}
 
@@ -839,7 +873,15 @@ converts, and {cmd:__info} then prints what it finds; only {cmd:__dump}
 refuses a key {bf:metadata} or {bf:sources} in a record.{p_end}
 
 {marker whatsnew}{...}
-{title:What's new in version 1.4.2}
+{title:What's new in version 1.4.4}
+
+{pstd}
+Example 8 shows how a specific country rule takes precedence and how
+to distinguish dotted and dotless initials in a custom file. The help
+also covers installation from conda and the corresponding versions of
+the five other packages. Matching still uses Python's {bf:re} module.
+
+{title:Changes in version 1.4.2}
 
 {pstd}
 Version 1.4.2 (previous release 1.3.2) brings {cmd:pyconvertu} in line with
@@ -958,7 +1000,7 @@ was added.{p_end}
 {p 8 8 2}
 Bolotov, I. (2021). PYCONVERTU: Stata module to convert a string variable
     into a classification from the default or user-provided JSON file with
-    the help of Python 3 (version 1.4.2). Available from
+    the help of Python 3 (version 1.4.4). Available from
     {browse "https://ideas.repec.org/c/boc/bocode/s458892.html"}.
 
 {title:License}
@@ -967,3 +1009,4 @@ Bolotov, I. (2021). PYCONVERTU: Stata module to convert a string variable
 {cmd:pyconvertu} is free software under the MIT License; see the file
 {bf:LICENSE} at
 {browse "https://github.com/econcz/stata-pyconvertu"}.{p_end}
+

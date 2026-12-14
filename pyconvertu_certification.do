@@ -1,5 +1,5 @@
-*! version 1.4.2  04dec2026  I I Bolotov
-* CERTIFICATION FILE for pyconvertu 1.4.2                                       
+*! version 1.4.4  14dec2026  I I Bolotov
+* CERTIFICATION FILE for pyconvertu 1.4.4
 * (reference values: the shared examples of the READMEs of pyconvertu 1.2.0     
 * for Python, rconvertu 1.2.0, ConvertU.jl 1.0.0, and mconvertu 1.0.0)          
 version 16.0
