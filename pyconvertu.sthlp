@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.4.4  14dec2026}{...}
+{* *! version 1.4.6  20dec2026}{...}
 {viewerjumpto "Syntax" "pyconvertu##syntax"}{...}
 {viewerjumpto "Description" "pyconvertu##description"}{...}
 {viewerjumpto "Classification" "pyconvertu##classification"}{...}
@@ -42,7 +42,7 @@ language classifications, is on
 into a folder on the {helpb adopath}, e.g., the PERSONAL folder.{p_end}
 
 {pstd}
-For version 1.4.4 from conda, run
+For version 1.4.6 from conda, run
 {cmd:conda install -c ilyabolotov stata-pyconvertu}
 in a terminal. Add the package directory to Stata's search path for
 the current session (replace {it:prefix} with the environment path):
@@ -228,7 +228,7 @@ The regular expressions take the English and French names (with common
 variants such as {it:Ivory Coast}, {it:Burma}, or {it:Holland}) and the three
 codes. The Czech, Russian, and Chinese names are output fields: a Russian or
 Chinese name is returned unchanged, and a Czech name is matched only where a
-pattern also matches its spelling (141 of 250, each to its own record, e.g.,
+pattern also matches its spelling (142 of 250, each to its own record, e.g.,
 {it:Japonsko} through the pattern for {it:Japon}). The metadata describe the
 fields, and the seven sources are printed by {cmd:__info} (Example 4).
 
@@ -448,11 +448,11 @@ long line, e.g., that of {cmd:__info}, is split there; the variable of
 
 {pstd}
 The same converter is available in Python
-({browse "https://github.com/econcz/pyconvertu":pyconvertu} 1.2.2), R
-({browse "https://github.com/econcz/rconvertu":rconvertu} 1.2.2),
-Julia ({browse "https://github.com/econcz/ConvertU.jl":ConvertU.jl} 1.0.2,
+({browse "https://github.com/econcz/pyconvertu":pyconvertu} 1.2.4), R
+({browse "https://github.com/econcz/rconvertu":rconvertu} 1.2.4),
+Julia ({browse "https://github.com/econcz/ConvertU.jl":ConvertU.jl} 1.0.4,
 a port of rconvertu), and MATLAB
-({browse "https://github.com/econcz/mconvertu":mconvertu} 1.1.2, which
+({browse "https://github.com/econcz/mconvertu":mconvertu} 1.1.4, which
 needs base MATLAB only and also runs in GNU Octave). The MATLAB package is
 also available through MATLAB Central File Exchange (entry 185412)
 and, as {cmd:matlab-mconvertu}, in the conda channel {cmd:ilyabolotov}, as
@@ -460,7 +460,7 @@ are the Python, R, and Julia versions ({cmd:pyconvertu},
 {cmd:r-rconvertu}, and {cmd:julia-convertu}) and this command
 ({cmd:stata-pyconvertu}). Their READMEs contain the same examples with their
 output. In Stata, {helpb cconv}
-1.1.4 converts with Mata and {bf:libjson} instead of Python. All six share
+1.1.6 converts with Mata and {bf:libjson} instead of Python. All six share
 the bundled classification and give the same results on its codes and
 English and French names.
 
@@ -533,7 +533,7 @@ arm64).{p_end}
 {title:Examples}
 
 {pstd}
-Each example below is self-contained and was run with {cmd:pyconvertu} 1.4.4
+Each example below is self-contained and was run with {cmd:pyconvertu} 1.4.6
 (Stata 19, Python 3.12, macOS arm64); the results equal those in the READMEs
 of the other versions. The certification file
 {bf:pyconvertu_certification.do} asserts them.
@@ -873,7 +873,30 @@ converts, and {cmd:__info} then prints what it finds; only {cmd:__dump}
 refuses a key {bf:metadata} or {bf:sources} in a record.{p_end}
 
 {marker whatsnew}{...}
-{title:What's new in version 1.4.4}
+{title:What's new in version 1.4.6}
+
+{pstd}
+Six long country names used by the International Monetary Fund now get their
+own codes: {it:Mauritania, Islamic Republic of} gives {bf:MRT} (before:
+{bf:AUS}), {it:Palau, Republic of} gives {bf:PLW} (before: {bf:AUS}),
+{it:Nauru, Republic of} gives {bf:NRU} (before: {bf:AUS}),
+{it:Equatorial Guinea, Republic of} gives {bf:GNQ} (before: {bf:GNB}),
+{it:Liechtenstein, Principality of} gives {bf:LIE} (before: {bf:LTU}), and
+{it:Aruba, Kingdom of the Netherlands} gives {bf:ABW} (before: {bf:NLD}). The
+regional aggregate {it:Sub-Saharan Africa (excluding high income)} is returned
+unchanged instead of giving {bf:ESH}.
+
+{pstd}
+The regular expressions of Australia, Guinea-Bissau, Lithuania, the
+Netherlands, the United Kingdom, and Western Sahara are narrower; the other
+244, and all codes and names, are the same. Every code and every English and
+French name still gives its own record, and the Czech name {it:Západní Sahara}
+is now recognized as well. Common spellings in other languages, e.g.,
+{it:Litauen}, {it:Austràlia}, or {it:Sahara Zachodnia}, are still recognized;
+only a few rare ones that matched by chance, e.g., {it:Lithwania}, are
+returned unchanged.
+
+{title:Changes in version 1.4.4}
 
 {pstd}
 Example 8 shows how a specific country rule takes precedence and how
@@ -1000,7 +1023,7 @@ was added.{p_end}
 {p 8 8 2}
 Bolotov, I. (2021). PYCONVERTU: Stata module to convert a string variable
     into a classification from the default or user-provided JSON file with
-    the help of Python 3 (version 1.4.4). Available from
+    the help of Python 3 (version 1.4.6). Available from
     {browse "https://ideas.repec.org/c/boc/bocode/s458892.html"}.
 
 {title:License}
