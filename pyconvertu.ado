@@ -1,4 +1,4 @@
-*! version 1.4.6  20dec2026  I I Bolotov
+*! version 1.5.0  29dec2026  I I Bolotov
 program def pyconvertu
 	version 16.0
 	/*
@@ -10,8 +10,8 @@ program def pyconvertu
 		value of a string variable), which is never matched. A value that is    
 		not a string is stored as its compact JSON text, with numbers as        
 		written in the file, as cconv stores it. By default, ISO 3166-1 codes   
-		and country names in English or French are converted into the codes or  
-		the names in English, French, Czech, Russian, or Chinese.               
+		and country names in English, French, Spanish, Russian, Czech, Arabic,  
+		or Chinese are converted into any of these codes or names.              
 		__classification returns the values of one field, __info prints the     
 		metadata and sources, and __dump writes the data in memory (headings    
 		"Data", "Metadata", and "Sources" in the first variable) as json.dump() 
