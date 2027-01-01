@@ -1029,7 +1029,7 @@ Bolotov, I. (2021). PYCONVERTU: Stata module to convert a string variable
 {title:License}
 
 {pstd}
-{cmd:pyconvertu} is free software under the MIT License; see the file
-{bf:LICENSE} at
+{cmd:pyconvertu} is free software under the GNU General Public License,
+version 3; see the file {bf:LICENSE} at
 {browse "https://github.com/econcz/stata-pyconvertu"}.{p_end}
 
